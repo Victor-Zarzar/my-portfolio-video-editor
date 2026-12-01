@@ -22,7 +22,7 @@ const SCRIPT_UNSAFE_CHAR_MAP: Record<string, string> = {
 
 function escapeForInlineScript(value: string) {
   return value.replace(
-    /[<>\/\\\b\f\n\r\t\u2028\u2029]/g,
+    /[<>/\\\b\f\n\r\t\u2028\u2029]/g,
     (char) => SCRIPT_UNSAFE_CHAR_MAP[char] ?? char
   )
 }
