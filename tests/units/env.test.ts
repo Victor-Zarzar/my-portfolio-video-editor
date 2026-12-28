@@ -46,7 +46,7 @@ describe("env loading .env", () => {
     const { env } = await import("#/env/server");
     const requiredKeys = [
       "RESEND_API_KEY",
-      "SLACK_WEBHOOK_URL",
+      "SLACK_CONTACT_WEBHOOK_URL",
       "CONTACT_FROM_EMAIL",
       "CONTACT_TO_EMAIL",
       "GOOGLE_RECAPTCHA_SECRET_KEY",

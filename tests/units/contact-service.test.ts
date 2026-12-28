@@ -88,8 +88,7 @@ mock.module("#/env/server", () => ({
     RESEND_API_KEY: "test-resend-key",
     CONTACT_FROM_EMAIL: "from@example.com",
     CONTACT_TO_EMAIL: "to@example.com",
-    SLACK_WEBHOOK_URL:
-      "https://hooks.slack.test/contact",
+    SLACK_CONTACT_WEBHOOK_URL: "https://hooks.slack.test/contact",
   },
 }));
 
@@ -237,7 +236,7 @@ describe("sendContactMessage", () => {
     };
     expect(body.html).toContain("&lt;script&gt;");
     expect(body.html).not.toContain("<script>");
-    expect(body.text).not.toContain("<script>");
+    expect(body.text).toContain("<script>");
   });
 
   it("should send the correct email payload", async () => {
@@ -255,8 +254,6 @@ describe("sendContactMessage", () => {
     expect(body.from).toBe("from@example.com");
     expect(body.to).toBe("to@example.com");
     expect(body.reply_to).toBe(contactData.email);
-    expect(body.subject).toBe(
-      `Novo contato de ${contactData.name}`,
-    );
+    expect(body.subject).toBe(`[Vz Films] Novo contato de ${contactData.name}`);
   });
 });

@@ -8,7 +8,7 @@ export const env = createEnv({
     SENTRY_ORG: z.string().optional(),
     SENTRY_PROJECT: z.string().optional(),
     RESEND_API_KEY: z.string().min(1),
-    SLACK_WEBHOOK_URL: z.url(),
+    SLACK_CONTACT_WEBHOOK_URL: z.url(),
     CONTACT_FROM_EMAIL: z.email(),
     CONTACT_TO_EMAIL: z.email(),
     GOOGLE_RECAPTCHA_SECRET_KEY: z.string().min(1),
