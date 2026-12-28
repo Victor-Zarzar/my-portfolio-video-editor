@@ -15,7 +15,7 @@ const envSchema = z.object({
   SENTRY_AUTH_TOKEN: z.string().optional(),
   SENTRY_ORG: z.string().optional(),
   SENTRY_PROJECT: z.string().optional(),
-  SLACK_WEBHOOK_URL: z.url().optional(),
+  SLACK_CONTACT_WEBHOOK_URL: z.url().optional(),
   VITE_SITE_EMAIL: z.email(),
   CONTACT_FROM_EMAIL: z.email(),
   CONTACT_TO_EMAIL: z.email(),

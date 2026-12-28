@@ -2,8 +2,9 @@ import { createServerFn } from "@tanstack/react-start"
 import { getRequest } from "@tanstack/react-start/server"
 import { RateLimiterMemory } from "rate-limiter-flexible"
 import { z } from "zod"
+import { SITE_NAME } from "#/config/app-config"
 import { env } from "#/env/server"
-import { escapeHtml } from "./escape-html"
+import { escapeHtml, escapeSlack } from "./escape-html"
 
 const serverContactSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -42,14 +43,10 @@ export const sendContactMessage = createServerFn({ method: "POST" })
       throw new Error("Captcha verification failed.")
     }
 
-    const sanitizedName = escapeHtml(data.name)
-    const sanitizedEmail = escapeHtml(data.email)
-    const sanitizedMessage = escapeHtml(data.message)
-
     const payload = {
-      name: sanitizedName,
-      email: sanitizedEmail,
-      message: sanitizedMessage,
+      name: data.name.replace(/[\r\n]+/g, " "),
+      email: data.email,
+      message: data.message,
     }
 
     const results = await Promise.allSettled([
@@ -90,9 +87,13 @@ async function sendEmail(data: {
       from: env.CONTACT_FROM_EMAIL,
       to: env.CONTACT_TO_EMAIL,
       reply_to: data.email,
-      subject: `Novo contato de ${data.name}`,
-      html: buildEmailHtml(data),
-      text: `${data.message}\n\n---\n${data.name} <${data.email}>`,
+      subject: `[${SITE_NAME}] Novo contato de ${data.name}`,
+      html: buildEmailHtml({
+        name: escapeHtml(data.name),
+        email: escapeHtml(data.email),
+        message: escapeHtml(data.message),
+      }),
+      text: `Novo contato pelo site ${SITE_NAME}\n\n${data.message}\n\n---\n${data.name} <${data.email}>`,
     }),
   })
   if (!res.ok) throw new Error(`Resend falhou: ${res.status}`)
@@ -107,7 +108,7 @@ function buildEmailHtml(data: {
     <div style="font-family: Arial, Helvetica, sans-serif; line-height: 1.6; color: #111827; max-width: 640px; margin: 0 auto; padding: 24px;">
       <div style="border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
         <div style="background: #111827; color: #ffffff; padding: 20px 24px;">
-          <h1 style="margin: 0; font-size: 20px;">Novo contato pelo portfólio</h1>
+         <h1 style="margin: 0; font-size: 20px;">Novo contato pelo site ${escapeHtml(SITE_NAME)}</h1>
         </div>
         <div style="padding: 24px;">
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
@@ -141,37 +142,35 @@ async function sendSlackNotification(data: {
   email: string
   message: string
 }) {
-  if (!env.SLACK_WEBHOOK_URL) return
+  if (!env.SLACK_CONTACT_WEBHOOK_URL) return
 
-  const res = await fetch(env.SLACK_WEBHOOK_URL, {
+  const name = escapeSlack(data.name)
+  const email = escapeSlack(data.email)
+  const message = escapeSlack(data.message).replace(/\n/g, "\n>")
+  const title = `Novo contato · ${SITE_NAME}`
+
+  const res = await fetch(env.SLACK_CONTACT_WEBHOOK_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      text: `Novo contato do portfólio de ${data.name} <${data.email}>`,
+      text: `${title}: ${name} (${email})`,
       blocks: [
         {
           type: "header",
-          text: {
-            type: "plain_text",
-            text: "Novo contato pelo portfólio",
-            emoji: true,
-          },
+          text: { type: "plain_text", text: title },
         },
         {
           type: "section",
           fields: [
-            { type: "mrkdwn", text: `*Nome:*\n${data.name}` },
-            {
-              type: "mrkdwn",
-              text: `*Email:*\n<mailto:${data.email}|${data.email}>`,
-            },
+            { type: "mrkdwn", text: `*Nome:*\n${name}` },
+            { type: "mrkdwn", text: `*Email:*\n<mailto:${email}|${email}>` },
           ],
         },
         {
           type: "section",
           text: {
             type: "mrkdwn",
-            text: `*Mensagem:*\n>${data.message.replace(/\n/g, "\n>")}`,
+            text: `*Mensagem:*\n>${message}`.slice(0, 3000),
           },
         },
       ],
